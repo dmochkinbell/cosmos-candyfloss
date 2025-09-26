@@ -17,14 +17,10 @@ public class PipelineStepConfig {
   private final Match match;
   private final List<Map<String, Object>> transform;
   private final Optional<NormalizeCountersConfig> normalizeCountersConfig;
-  private final String outputFormat;
-  private final String outputSubject;
 
   @SuppressWarnings("unchecked")
   public static PipelineStepConfig fromJson(
       String outputTopic,
-      String outputFormat,
-      String outputSubject,
       Map<String, Object> configs,
       String stepTag)
       throws InvalidConfigurations, InvalidMatchConfiguration {
@@ -37,16 +33,10 @@ public class PipelineStepConfig {
               NormalizeCountersConfig.fromJson(
                   (Map<String, Object>) configs.get("normalizeCounters"), stepTag));
     } else {
-      normalizeCountersConfig = Optional.empty();
-    }
-    if (outputFormat.equalsIgnoreCase("AVRO") && outputSubject.isEmpty()) {
-      throw new InvalidConfigurations(
-          "Pipeline step '"
-              + stepTag
-              + "' is configured for AVRO output but is missing 'output.avro.subject'.");
+        normalizeCountersConfig = Optional.empty();
     }
 
     return new PipelineStepConfig(
-        outputTopic, match, transform, normalizeCountersConfig, outputFormat, outputSubject);
+        outputTopic, match, transform, normalizeCountersConfig);
   }
 }

@@ -21,14 +21,16 @@ import org.apache.kafka.streams.StreamsConfig;
 @AllArgsConstructor
 public class JsonKStreamApplicationConfig {
 
-  public enum InputType {
+  public enum InputOutputType {
     JSON,
     AVRO,
   }
 
   private final Properties kafkaProperties;
   private final String inputTopicName;
-  private final InputType inputType;
+  private final InputOutputType inputType;
+  private final InputOutputType outputType;
+  private final String outputSubject;
   private final String discardTopicName;
   private final String dlqTopicName;
   private final String stateStoreName;
@@ -50,11 +52,22 @@ public class JsonKStreamApplicationConfig {
     kafka.put(StreamsConfig.METRIC_REPORTER_CLASSES_CONFIG, MetricLogger.class.getName());
 
     final String inputTopicName = config.getConfig("kstream").getString("input.topic.name");
-    final InputType inputType;
+    final InputOutputType inputType;
     if (config.hasPath("kstream.input.type")) {
-      inputType = InputType.valueOf(config.getString("kstream.input.type"));
+      inputType = InputOutputType.valueOf(config.getString("kstream.input.type"));
     } else {
-      inputType = InputType.JSON;
+      inputType = InputOutputType.JSON;
+    }
+    final InputOutputType outputType;
+    if (config.hasPath("kstream.output.type")) {
+        outputType = InputOutputType.valueOf(config.getString("kstream.output.type"));
+    } else {
+        outputType = InputOutputType.JSON;
+    }
+    final String outputSubject = config.hasPath("kstream.output.subject") ? config.getConfig("kstream").getString("output.avro.subject") : "";
+    if (outputType.equals(InputOutputType.AVRO) && outputSubject.isEmpty()) {
+        throw new InvalidConfigurations(
+              "Pipeline is configured for AVRO output but is missing 'output.avro.subject'.");
     }
     final String discardTopicName = config.getConfig("kstream").getString("discard.topic.name");
     final String dlqTopicName = config.getConfig("kstream").getString("dlq.topic.name");
@@ -87,6 +100,8 @@ public class JsonKStreamApplicationConfig {
         kafka,
         inputTopicName,
         inputType,
+        outputType,
+        outputSubject,
         discardTopicName,
         dlqTopicName,
         stateStoreName,

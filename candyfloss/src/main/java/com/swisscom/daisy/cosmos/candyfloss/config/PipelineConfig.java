@@ -21,10 +21,6 @@ public class PipelineConfig {
     for (var key : configs.root().keySet().stream().sorted().toList()) {
       var config = configs.getConfig(key);
       final String outputTopic = config.getString("output.topic.name");
-      final String outputFormat =
-          config.hasPath("output.format") ? config.getString("output.format") : "JSON";
-      final String outputSubject =
-          config.hasPath("output.avro.subject") ? config.getString("output.avro.subject") : "";
       final String file = config.getString("file");
       final var resource =
           JsonKStreamApplicationConfig.class.getClassLoader().getResourceAsStream(file);
@@ -34,7 +30,7 @@ public class PipelineConfig {
       final var pipelineJson = JsonUtil.readJson(resource);
       steps.put(
           key,
-          PipelineStepConfig.fromJson(outputTopic, outputFormat, outputSubject, pipelineJson, key));
+          PipelineStepConfig.fromJson(outputTopic, pipelineJson, key));
     }
     return new PipelineConfig(steps);
   }
